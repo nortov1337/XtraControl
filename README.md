@@ -92,5 +92,3 @@ src/
 ## Roadmap
 
 Docker management, WebSocket real-time monitoring, push notifications (Telegram/Email), public REST API, server groups, cron scheduler, backups, 2FA, i18n.
-
----ы
