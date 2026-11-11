@@ -4,7 +4,7 @@ import { requireAdmin } from "@/lib/auth-helpers"
 
 export async function GET() {
   try {
-    const session = await requireAdmin()
+    await requireAdmin()
 
     const [
       totalUsers,

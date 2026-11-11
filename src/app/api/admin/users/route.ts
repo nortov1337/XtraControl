@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/db"
+import { Prisma } from "@/generated/prisma/client"
 import { requireAdmin } from "@/lib/auth-helpers"
+
+const SORTABLE_FIELDS = ["createdAt", "name", "email", "role"] as const
+type SortableField = (typeof SORTABLE_FIELDS)[number]
 
 export async function GET(request: Request) {
   try {
@@ -8,26 +12,36 @@ export async function GET(request: Request) {
     const url = new URL(request.url)
     const search = url.searchParams.get("search") ?? ""
     const role = url.searchParams.get("role") ?? ""
-    const page = Number(url.searchParams.get("page")) || 1
+    const page = Math.max(Number(url.searchParams.get("page")) || 1, 1)
     const sort = url.searchParams.get("sort") ?? "createdAt"
     const order = url.searchParams.get("order") ?? "desc"
     const limit = 20
 
-    const where: Record<string, unknown> = {}
-    if (search) where.OR = [{ name: { contains: search, mode: "insensitive" } }, { email: { contains: search, mode: "insensitive" } }]
+    const sortField: SortableField = SORTABLE_FIELDS.includes(sort as SortableField)
+      ? (sort as SortableField)
+      : "createdAt"
+    const sortOrder: Prisma.SortOrder = order === "asc" ? "asc" : "desc"
+
+    const where: Prisma.userWhereInput = {}
+    if (search) {
+      where.OR = [
+        { name: { contains: search, mode: "insensitive" } },
+        { email: { contains: search, mode: "insensitive" } },
+      ]
+    }
     if (role) where.role = role
 
-    const orderBy = { [sort]: order }
+    const orderBy = { [sortField]: sortOrder } as Prisma.userOrderByWithRelationInput
 
     const [users, total] = await Promise.all([
       prisma.user.findMany({
-        where: where as any,
-        orderBy: orderBy as any,
+        where,
+        orderBy,
         skip: (page - 1) * limit,
         take: limit,
         select: { id: true, name: true, email: true, role: true, banned: true, createdAt: true, updatedAt: true, _count: { select: { servers: true } } },
       }),
-      prisma.user.count({ where: where as any }),
+      prisma.user.count({ where }),
     ])
 
     return NextResponse.json({ users, total, page, limit })

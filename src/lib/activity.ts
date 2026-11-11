@@ -1,4 +1,5 @@
 import { prisma } from "./db"
+import { Prisma } from "@/generated/prisma/client"
 
 export async function logActivity(
   userId: string,
@@ -31,7 +32,7 @@ export async function getAllActivity(params: {
   limit?: number
   offset?: number
 }) {
-  const where: Record<string, unknown> = {}
+  const where: Prisma.activityLogWhereInput = {}
   if (params.userId) where.userId = params.userId
   if (params.action) where.action = params.action
   if (params.search) {
@@ -42,7 +43,7 @@ export async function getAllActivity(params: {
 
   const [items, total] = await Promise.all([
     prisma.activityLog.findMany({
-      where: where as any,
+      where,
       orderBy: { createdAt: "desc" },
       take: params.limit ?? 50,
       skip: params.offset ?? 0,
@@ -50,7 +51,7 @@ export async function getAllActivity(params: {
         server: { select: { name: true } },
       },
     }),
-    prisma.activityLog.count({ where: where as any }),
+    prisma.activityLog.count({ where }),
   ])
 
   return { items, total }
