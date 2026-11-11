@@ -96,6 +96,38 @@ export async function writeFile(
   filePath: string,
   content: string
 ): Promise<void> {
+  return writeFileBuffer(server, filePath, Buffer.from(content, "utf8"))
+}
+
+export async function readFileBuffer(
+  server: Parameters<typeof getConfig>[0],
+  filePath: string
+): Promise<Buffer> {
+  const config = getConfig(server)
+  const client = new Client()
+  await new Promise<void>((resolve, reject) => {
+    client.on("ready", () => resolve())
+    client.on("error", reject)
+    client.connect(config)
+  })
+
+  return new Promise((resolve, reject) => {
+    client.sftp((err: Error | undefined, sftp: SFTPWrapper) => {
+      if (err) { client.end(); reject(err); return }
+      const chunks: Buffer[] = []
+      sftp.createReadStream(filePath)
+        .on("data", (chunk: Buffer) => { chunks.push(chunk) })
+        .on("end", () => { client.end(); resolve(Buffer.concat(chunks)) })
+        .on("error", (err2: Error) => { client.end(); reject(err2) })
+    })
+  })
+}
+
+export async function writeFileBuffer(
+  server: Parameters<typeof getConfig>[0],
+  filePath: string,
+  content: Buffer
+): Promise<void> {
   const config = getConfig(server)
   const client = new Client()
   await new Promise<void>((resolve, reject) => {
@@ -208,8 +240,8 @@ export async function copyFile(
   srcPath: string,
   destPath: string
 ): Promise<void> {
-  const content = await readFile(server, srcPath)
-  await writeFile(server, destPath, content)
+  const content = await readFileBuffer(server, srcPath)
+  await writeFileBuffer(server, destPath, content)
 }
 
 export async function moveFile(

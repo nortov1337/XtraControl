@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/db"
 import { headers } from "next/headers"
-import { writeFile, createFile } from "@/lib/sftp"
+import { writeFile, writeFileBuffer, createFile } from "@/lib/sftp"
 import { logActivity } from "@/lib/activity"
 
 export async function POST(
@@ -17,13 +17,20 @@ export async function POST(
   if (!server) return NextResponse.json({ error: "Not found" }, { status: 404 })
 
   const body = await request.json()
-  const { path, content } = body
+  const { path, content, encoding } = body
 
   if (!path) return NextResponse.json({ error: "Path required" }, { status: 400 })
 
   try {
     if (content !== undefined) {
-      await writeFile(server, path, content)
+      if (typeof content !== "string") {
+        return NextResponse.json({ error: "Content must be a string" }, { status: 400 })
+      }
+      if (encoding === "base64") {
+        await writeFileBuffer(server, path, Buffer.from(content, "base64"))
+      } else {
+        await writeFile(server, path, content)
+      }
     } else {
       await createFile(server, path)
     }

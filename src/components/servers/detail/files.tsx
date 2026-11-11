@@ -15,7 +15,6 @@ import {
 import {
   Folder,
   File,
-  FileText,
   Image,
   Music,
   Video,
@@ -30,8 +29,6 @@ import {
   Edit3,
   Plus,
   FolderPlus,
-  Copy,
-  Move,
   Loader2,
   WifiOff,
   RefreshCw,
@@ -85,7 +82,6 @@ export function Files({ serverId }: { serverId: string }) {
   const [historyIndex, setHistoryIndex] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [selectedFile, setSelectedFile] = useState<FileEntry | null>(null)
   const [editorOpen, setEditorOpen] = useState(false)
   const [editorContent, setEditorContent] = useState("")
   const [editorPath, setEditorPath] = useState("")
@@ -250,14 +246,29 @@ export function Files({ serverId }: { serverId: string }) {
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error("File is too large (max 10 MB)")
+      if (fileInputRef.current) fileInputRef.current.value = ""
+      return
+    }
     setUploading(true)
     try {
-      const content = await file.text()
+      // Read as base64 so binary files (images, archives, ...) are uploaded
+      // byte-for-byte instead of being mangled through UTF-8 decoding.
+      const content = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () => {
+          const result = String(reader.result ?? "")
+          resolve(result.slice(result.indexOf(",") + 1))
+        }
+        reader.onerror = () => reject(reader.error ?? new Error("Failed to read file"))
+        reader.readAsDataURL(file)
+      })
       const path = currentPath === "/" ? `/${file.name}` : `${currentPath}/${file.name}`
       const res = await fetch(`/api/servers/${serverId}/files/write`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ path, content }),
+        body: JSON.stringify({ path, content, encoding: "base64" }),
       })
       if (!res.ok) { toast.error("Failed to upload"); return }
       toast.success("File uploaded")

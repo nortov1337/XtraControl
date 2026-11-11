@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/db"
 import { headers } from "next/headers"
-import { readFile } from "@/lib/sftp"
+import { readFileBuffer } from "@/lib/sftp"
 
 export async function GET(
   _request: NextRequest,
@@ -20,12 +20,17 @@ export async function GET(
   if (!path) return NextResponse.json({ error: "Path required" }, { status: 400 })
 
   try {
-    const content = await readFile(server, path)
-    const filename = path.split("/").pop() ?? "file"
-    return new NextResponse(content, {
+    const content = await readFileBuffer(server, path)
+    const rawName = path.split("/").pop() || "file"
+    // Strip characters that would break or inject into the header value.
+    const asciiName = rawName.replace(/[^\x20-\x7e]/g, "_").replace(/["\\]/g, "_")
+    const encodedName = encodeURIComponent(rawName)
+
+    return new NextResponse(new Uint8Array(content), {
       headers: {
         "Content-Type": "application/octet-stream",
-        "Content-Disposition": `attachment; filename="${filename}"`,
+        "Content-Length": String(content.length),
+        "Content-Disposition": `attachment; filename="${asciiName}"; filename*=UTF-8''${encodedName}`,
       },
     })
   } catch (e) {
