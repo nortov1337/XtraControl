@@ -15,6 +15,12 @@ export async function DELETE(
   }
 
   const { id, pid } = await params
+  const processId = Number.parseInt(pid, 10)
+
+  if (!Number.isInteger(processId) || processId <= 0) {
+    return NextResponse.json({ error: "Invalid PID" }, { status: 400 })
+  }
+
   const server = await prisma.server.findFirst({
     where: { id, userId: session.user.id },
   })
@@ -28,7 +34,7 @@ export async function DELETE(
     return NextResponse.json({ error: "Server is offline" }, { status: 503 })
   }
 
-  const success = await killProcess(server, Number.parseInt(pid))
+  const success = await killProcess(server, processId)
   if (!success) {
     return NextResponse.json({ error: "Failed to kill process" }, { status: 500 })
   }

@@ -91,6 +91,9 @@ export async function killProcess(
   },
   pid: number
 ): Promise<boolean> {
+  if (!Number.isInteger(pid) || pid <= 0) {
+    throw new Error("Invalid PID")
+  }
   const result = await exec(server, `kill ${pid}`)
   return result.code === 0
 }
@@ -103,30 +106,52 @@ export async function collectServices(server: {
   password?: string | null
   sshKey?: string | null
 }): Promise<ServiceInfo[]> {
-  const cmd = "systemctl list-units --type=service --all --no-legend --no-pager 2>/dev/null | head -200"
-  const result = await exec(server, cmd)
-  if (!result.stdout) return []
+  // `systemctl list-units` reports the runtime state (active/sub/...) but not
+  // whether the unit is enabled at boot. Enablement lives in `list-unit-files`,
+  // so both listings are merged.
+  const [unitsResult, unitFilesResult] = await Promise.all([
+    exec(
+      server,
+      "systemctl list-units --type=service --all --no-legend --no-pager 2>/dev/null | head -200"
+    ),
+    exec(
+      server,
+      "systemctl list-unit-files --type=service --no-legend --no-pager 2>/dev/null | head -200"
+    ),
+  ])
 
-  const lines = result.stdout.trim().split("\n")
-  const services: ServiceInfo[] = []
+  const enabledMap = new Map<string, boolean>()
+  for (const line of unitFilesResult.stdout.trim().split("\n")) {
+    const parts = line.trim().split(/\s+/)
+    if (parts.length < 2) continue
+    const [unit, state] = parts
+    if (!unit.endsWith(".service")) continue
+    enabledMap.set(
+      unit.replace(/\.service$/, ""),
+      state === "enabled" || state === "enabled-runtime"
+    )
+  }
 
-  for (const line of lines) {
+  const services = new Map<string, ServiceInfo>()
+  for (const line of unitsResult.stdout.trim().split("\n")) {
     const parts = line.trim().split(/\s+/)
     if (parts.length < 4) continue
 
-    const name = parts[0]
-    if (!name.endsWith(".service")) continue
-    const status = parts[3]
-    const enabled = parts[parts.length - 1] === "enabled"
-
-    services.push({
-      name: name.replace(/\.service$/, ""),
-      status,
-      enabled,
+    const unit = parts[0]
+    if (!unit.endsWith(".service")) continue
+    const name = unit.replace(/\.service$/, "")
+    services.set(name, {
+      name,
+      status: parts[3],
+      enabled: enabledMap.get(name) ?? false,
     })
   }
 
-  return services
+  for (const [name, enabled] of enabledMap) {
+    if (!services.has(name)) services.set(name, { name, status: "inactive", enabled })
+  }
+
+  return [...services.values()].sort((a, b) => a.name.localeCompare(b.name))
 }
 
 export async function serviceAction(
@@ -141,6 +166,12 @@ export async function serviceAction(
   serviceName: string,
   action: "start" | "stop" | "restart"
 ): Promise<boolean> {
-  const result = await exec(server, `systemctl ${action} ${serviceName}.service 2>&1`)
+  // The service name comes from the request body; reject anything that is not
+  // a plain systemd unit name so it cannot be used for shell injection.
+  if (!/^[a-zA-Z0-9@._:-]+$/.test(serviceName)) {
+    throw new Error("Invalid service name")
+  }
+  const unit = serviceName.endsWith(".service") ? serviceName : `${serviceName}.service`
+  const result = await exec(server, `systemctl ${action} '${unit}' 2>&1`)
   return result.code === 0
 }

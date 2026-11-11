@@ -13,8 +13,11 @@ export interface Server {
 }
 
 export interface ServerFull extends Server {
-  password: string | null
-  sshKey: string | null
+  /** Secrets are never sent to the browser; these flags only describe them. */
+  password?: string | null
+  sshKey?: string | null
+  hasPassword?: boolean
+  hasSshKey?: boolean
   systemInfo: SystemInfo | null
   lastInfoUpdate: string | null
   lastSeen: string | null

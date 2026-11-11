@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/db"
 import { requireAdmin, logSystemAction } from "@/lib/auth-helpers"
+import { toClientServer } from "@/lib/servers"
 
 export async function PUT(
   request: NextRequest,
@@ -26,7 +27,7 @@ export async function PUT(
     })
 
     await logSystemAction("server_update", `Updated server ${updated.name}`, session.user.id, serverId)
-    return NextResponse.json(updated)
+    return NextResponse.json(toClientServer(updated))
   } catch (e) {
     const msg = (e as Error).message
     if (msg === "Unauthorized") return NextResponse.json({ error: "Unauthorized" }, { status: 401 })

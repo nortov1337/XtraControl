@@ -32,12 +32,15 @@ interface ServerFormProps {
 }
 
 export function ServerForm({ initialData, onSubmit, onCancel }: ServerFormProps) {
+  const isEdit = Boolean(initialData)
   const [name, setName] = useState(initialData?.name ?? "")
   const [description, setDescription] = useState(initialData?.description ?? "")
   const [ip, setIp] = useState(initialData?.ip ?? "")
   const [port, setPort] = useState(initialData?.port ?? 22)
   const [username, setUsername] = useState(initialData?.username ?? "")
   const [authType, setAuthType] = useState(initialData?.authType ?? "password")
+  // When switching auth type while editing, the new credential must be provided.
+  const needsSecret = !isEdit || initialData?.authType !== authType
   const [password, setPassword] = useState(initialData?.password ?? "")
   const [sshKey, setSshKey] = useState(initialData?.sshKey ?? "")
   const [loading, setLoading] = useState(false)
@@ -140,7 +143,8 @@ export function ServerForm({ initialData, onSubmit, onCancel }: ServerFormProps)
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            required
+            placeholder={isEdit ? "Leave blank to keep the current password" : undefined}
+            required={needsSecret}
           />
         </div>
       ) : (
@@ -148,11 +152,15 @@ export function ServerForm({ initialData, onSubmit, onCancel }: ServerFormProps)
           <Label htmlFor="sshKey">Private SSH Key</Label>
           <Textarea
             id="sshKey"
-            placeholder="-----BEGIN OPENSSH PRIVATE KEY-----..."
+            placeholder={
+              isEdit
+                ? "Leave blank to keep the current key"
+                : "-----BEGIN OPENSSH PRIVATE KEY-----..."
+            }
             value={sshKey}
             onChange={(e) => setSshKey(e.target.value)}
             rows={4}
-            required
+            required={needsSecret}
           />
         </div>
       )}

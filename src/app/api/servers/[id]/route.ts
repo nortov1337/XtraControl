@@ -3,6 +3,7 @@ import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/db"
 import { headers } from "next/headers"
 import { logActivity } from "@/lib/activity"
+import { toClientServer } from "@/lib/servers"
 
 export async function GET(
   _request: NextRequest,
@@ -22,7 +23,7 @@ export async function GET(
     return NextResponse.json({ error: "Not found" }, { status: 404 })
   }
 
-  return NextResponse.json(server)
+  return NextResponse.json(toClientServer(server))
 }
 
 export async function PUT(
@@ -35,8 +36,6 @@ export async function PUT(
   }
 
   const { id } = await params
-  const body = await request.json()
-
   const existing = await prisma.server.findFirst({
     where: { id, userId: session.user.id },
   })
@@ -45,23 +44,45 @@ export async function PUT(
     return NextResponse.json({ error: "Not found" }, { status: 404 })
   }
 
+  const body = await request.json()
+  const authType = body.authType ?? existing.authType
+
+  const data: {
+    name: string
+    description: string | null
+    ip: string
+    port: number
+    username: string
+    authType: string
+    password?: string | null
+    sshKey?: string | null
+  } = {
+    name: body.name,
+    description: body.description || null,
+    ip: body.ip,
+    port: body.port,
+    username: body.username,
+    authType,
+  }
+
+  // Only replace credentials that were actually submitted. Editing a server
+  // without touching the password/key fields must keep the stored secrets.
+  if (authType === "password") {
+    data.sshKey = null
+    if (body.password) data.password = body.password
+  } else if (authType === "ssh-key") {
+    data.password = null
+    if (body.sshKey) data.sshKey = body.sshKey
+  }
+
   const server = await prisma.server.update({
     where: { id },
-    data: {
-      name: body.name,
-      description: body.description || null,
-      ip: body.ip,
-      port: body.port,
-      username: body.username,
-      authType: body.authType,
-      password: body.password || null,
-      sshKey: body.sshKey || null,
-    },
+    data,
   })
 
   await logActivity(session.user.id, "update", `Updated server "${server.name}"`, id)
 
-  return NextResponse.json(server)
+  return NextResponse.json(toClientServer(server))
 }
 
 export async function DELETE(

@@ -3,6 +3,7 @@ import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/db"
 import { headers } from "next/headers"
 import { logActivity } from "@/lib/activity"
+import { toClientServer } from "@/lib/servers"
 
 export async function GET() {
   const session = await auth.api.getSession({ headers: await headers() })
@@ -15,7 +16,7 @@ export async function GET() {
     orderBy: { createdAt: "desc" },
   })
 
-  return NextResponse.json(servers)
+  return NextResponse.json(servers.map(toClientServer))
 }
 
 export async function POST(request: NextRequest) {
@@ -42,5 +43,5 @@ export async function POST(request: NextRequest) {
 
   await logActivity(session.user.id, "create", `Added server "${server.name}"`, server.id)
 
-  return NextResponse.json(server, { status: 201 })
+  return NextResponse.json(toClientServer(server), { status: 201 })
 }

@@ -34,14 +34,25 @@ export async function POST(
     return NextResponse.json({ error: "Service name is required" }, { status: 400 })
   }
 
+  if (!/^[a-zA-Z0-9@._:-]+$/.test(serviceName)) {
+    return NextResponse.json({ error: "Invalid service name" }, { status: 400 })
+  }
+
   const online = await testConnection(server)
   if (!online) {
     return NextResponse.json({ error: "Server is offline" }, { status: 503 })
   }
 
-  const success = await serviceAction(server, serviceName, action as "start" | "stop" | "restart")
-  if (!success) {
-    return NextResponse.json({ error: `Failed to ${action} service` }, { status: 500 })
+  try {
+    const success = await serviceAction(server, serviceName, action as "start" | "stop" | "restart")
+    if (!success) {
+      return NextResponse.json({ error: `Failed to ${action} service` }, { status: 500 })
+    }
+  } catch (e) {
+    return NextResponse.json(
+      { error: e instanceof Error ? e.message : `Failed to ${action} service` },
+      { status: 500 }
+    )
   }
 
   return NextResponse.json({ success: true })
