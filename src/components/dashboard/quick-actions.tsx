@@ -2,7 +2,7 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { Plus, Terminal, RefreshCw, Server } from "lucide-react"
+import { Plus, RefreshCw, Server } from "lucide-react"
 import { motion } from "framer-motion"
 
 interface QuickActionsProps {

@@ -1,7 +1,6 @@
 "use client"
 
 import { useState, useEffect, useCallback } from "react"
-import { useRouter } from "next/navigation"
 import {
   Server,
   Wifi,
@@ -22,7 +21,6 @@ import { motion } from "framer-motion"
 import type { DashboardStats, ActivityLog, ServerFull } from "@/types/server"
 
 export default function DashboardPage() {
-  const router = useRouter()
   const [stats, setStats] = useState<DashboardStats | null>(null)
   const [activities, setActivities] = useState<ActivityLog[]>([])
   const [loading, setLoading] = useState(true)

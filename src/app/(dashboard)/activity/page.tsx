@@ -9,7 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select"
-import { Search, Activity, Clock, Server, Terminal, Plus, Trash2, RefreshCw, Wifi, Power, RotateCw } from "lucide-react"
+import { Search, Activity, Server, Terminal, Plus, Trash2, RefreshCw, Wifi, Power, RotateCw } from "lucide-react"
 import { motion } from "framer-motion"
 
 const actionIcons: Record<string, React.ReactNode> = {

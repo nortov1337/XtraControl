@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect, useCallback } from "react"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -13,7 +13,7 @@ import {
   Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
-import { Search, ShieldAlert, Loader2, Trash2, ArrowUpDown, Eye, Edit3, User, Mail, Server, CalendarDays, Clock } from "lucide-react"
+import { Search, ShieldAlert, Loader2, Trash2, ArrowUpDown, Eye, Edit3, User } from "lucide-react"
 import { toast } from "sonner"
 import { motion } from "framer-motion"
 

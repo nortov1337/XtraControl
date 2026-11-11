@@ -7,13 +7,11 @@ import { ServerModal } from "@/components/servers/server-modal"
 import { CommandModal } from "@/components/servers/command-modal"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Badge } from "@/components/ui/badge"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog"
 import { toast } from "sonner"
-import { motion, AnimatePresence } from "framer-motion"
+import { motion } from "framer-motion"
 import { Loader2, Terminal, Wifi, RefreshCw, RotateCw, Power, CheckCircle2, XCircle, Clock } from "lucide-react"
 import type { ServerFull } from "@/types/server"
 
