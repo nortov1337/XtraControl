@@ -1,13 +1,17 @@
 import { auth } from "@/lib/auth"
 import { headers } from "next/headers"
-import { getSession } from "@/lib/terminal"
+import { getOwnedSession } from "@/lib/terminal"
 
-export async function GET(request: Request) {
+export async function GET(
+  request: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
   const authSession = await auth.api.getSession({ headers: await headers() })
   if (!authSession?.user) {
     return new Response("Unauthorized", { status: 401 })
   }
 
+  const { id } = await params
   const url = new URL(request.url)
   const sessionId = url.searchParams.get("sessionId")
 
@@ -15,7 +19,7 @@ export async function GET(request: Request) {
     return new Response("sessionId required", { status: 400 })
   }
 
-  const session = getSession(sessionId)
+  const session = getOwnedSession(sessionId, authSession.user.id, id)
   if (!session || !session.stream) {
     return new Response("Session not found", { status: 404 })
   }

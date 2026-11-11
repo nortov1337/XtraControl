@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
 import { headers } from "next/headers"
-import { writeInput } from "@/lib/terminal"
+import { writeInput, getOwnedSession } from "@/lib/terminal"
 
 export async function POST(
   request: Request,
@@ -12,6 +12,7 @@ export async function POST(
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 
+  const { id } = await params
   const body = await request.json()
   const { sessionId, input } = body
 
@@ -20,6 +21,9 @@ export async function POST(
   }
 
   try {
+    if (!getOwnedSession(sessionId, session.user.id, id)) {
+      return NextResponse.json({ error: "Session not found" }, { status: 404 })
+    }
     writeInput(sessionId, input)
     return NextResponse.json({ success: true })
   } catch {

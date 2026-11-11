@@ -1,9 +1,11 @@
-import { Client, type ConnectConfig } from "ssh2"
+import { Client, type ClientChannel, type ConnectConfig } from "ssh2"
 
 interface TerminalSession {
   client: Client
-  stream: import("ssh2").ClientChannel | null
+  stream: ClientChannel | null
   createdAt: Date
+  userId: string
+  serverId: string
 }
 
 const sessions = new Map<string, TerminalSession>()
@@ -48,12 +50,20 @@ export async function createSession(
     password?: string | null
     sshKey?: string | null
   },
+  owner: { userId: string; serverId: string },
   cols = 80,
   rows = 24
 ): Promise<string> {
   return new Promise((resolve, reject) => {
     const client = new Client()
-    const session: TerminalSession = { client, stream: null, createdAt: new Date() }
+    const id = generateId()
+    const session: TerminalSession = {
+      client,
+      stream: null,
+      createdAt: new Date(),
+      userId: owner.userId,
+      serverId: owner.serverId,
+    }
 
     client.on("ready", () => {
       client.shell({ term: "xterm-256color", cols, rows }, (err, stream) => {
@@ -63,13 +73,17 @@ export async function createSession(
           return
         }
         session.stream = stream
-        const id = generateId()
         sessions.set(id, session)
+        stream.on("close", () => {
+          sessions.delete(id)
+          client.end()
+        })
         resolve(id)
       })
     })
 
     client.on("error", (err) => {
+      sessions.delete(id)
       reject(err)
     })
 
@@ -95,6 +109,22 @@ export function resizeSession(
 
 export function getSession(sessionId: string): TerminalSession | undefined {
   return sessions.get(sessionId)
+}
+
+/**
+ * Returns a session only if it belongs to the given user and server.
+ * Terminal sessions are kept in-memory per process; without this check any
+ * authenticated user could attach to someone else's shell by guessing an id.
+ */
+export function getOwnedSession(
+  sessionId: string,
+  userId: string,
+  serverId: string
+): TerminalSession | undefined {
+  const session = sessions.get(sessionId)
+  if (!session) return undefined
+  if (session.userId !== userId || session.serverId !== serverId) return undefined
+  return session
 }
 
 export function closeSession(sessionId: string): void {

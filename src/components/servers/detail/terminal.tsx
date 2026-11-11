@@ -19,13 +19,15 @@ export function Terminal({ serverId }: TerminalProps) {
   const xtermRef = useRef<XTerm | null>(null)
   const fitAddonRef = useRef<FitAddon | null>(null)
   const eventSourceRef = useRef<EventSource | null>(null)
+  const sessionIdRef = useRef<string | null>(null)
+  const connectingRef = useRef(false)
   const [connected, setConnected] = useState(false)
   const [connecting, setConnecting] = useState(false)
-  const [sessionId, setSessionId] = useState<string | null>(null)
   const [fullscreen, setFullscreen] = useState(false)
 
   const connect = useCallback(async () => {
-    if (connecting) return
+    if (connectingRef.current) return
+    connectingRef.current = true
     setConnecting(true)
 
     try {
@@ -44,7 +46,7 @@ export function Terminal({ serverId }: TerminalProps) {
       }
 
       const { sessionId: sid } = await res.json()
-      setSessionId(sid)
+      sessionIdRef.current = sid
       setConnected(true)
 
       const es = new EventSource(
@@ -68,36 +70,43 @@ export function Terminal({ serverId }: TerminalProps) {
         setConnected(false)
         es.close()
       }
-    } catch (err) {
+    } catch {
       setConnected(false)
     } finally {
+      connectingRef.current = false
       setConnecting(false)
     }
-  }, [serverId, connecting])
+  }, [serverId])
 
   const disconnect = useCallback(async () => {
-    if (sessionId) {
+    const sid = sessionIdRef.current
+    if (sid) {
       await fetch(`/api/servers/${serverId}/terminal/disconnect`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sessionId }),
+        body: JSON.stringify({ sessionId: sid }),
       })
     }
     eventSourceRef.current?.close()
+    eventSourceRef.current = null
+    sessionIdRef.current = null
     setConnected(false)
-    setSessionId(null)
-  }, [serverId, sessionId])
+  }, [serverId])
 
+  // Reads the current session id from a ref: the xterm "onData" handler is
+  // registered once on mount, so a state-based closure would stay stuck with
+  // sessionId = null and never forward keyboard input to the server.
   const sendInput = useCallback(
     async (input: string) => {
-      if (!sessionId) return
+      const sid = sessionIdRef.current
+      if (!sid) return
       await fetch(`/api/servers/${serverId}/terminal/input`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sessionId, input }),
+        body: JSON.stringify({ sessionId: sid, input }),
       })
     },
-    [serverId, sessionId]
+    [serverId]
   )
 
   const clearConsole = useCallback(() => {

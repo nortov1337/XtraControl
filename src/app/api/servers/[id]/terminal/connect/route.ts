@@ -28,7 +28,12 @@ export async function POST(
   const rows = body.rows ?? 24
 
   try {
-    const sessionId = await createSession(server, cols, rows)
+    const sessionId = await createSession(
+      server,
+      { userId: session.user.id, serverId: id },
+      cols,
+      rows
+    )
 
     await prisma.server.update({
       where: { id },
