@@ -28,36 +28,17 @@ const KEYWORDS: Record<string, string[]> = {
   sh: ["if", "then", "else", "elif", "fi", "for", "while", "do", "done", "case", "esac", "return", "exit", "function", "local", "export", "source", "echo", "printf", "read", "set", "unset", "declare"],
 }
 
-function getLanguage(filename: string): string {
-  const ext = filename.split(".").pop()?.toLowerCase() ?? ""
-  const langMap: Record<string, string> = {
-    js: "javascript", jsx: "javascript", ts: "typescript", tsx: "typescript",
-    py: "python", rb: "ruby", go: "go", rs: "rust", java: "java",
-    c: "c", cpp: "cpp", h: "c", hpp: "cpp", cs: "csharp",
-    php: "php", swift: "swift", kt: "kotlin", scala: "scala",
-    html: "html", css: "css", scss: "scss", less: "less",
-    json: "json", xml: "xml", yml: "yaml", yaml: "yaml",
-    md: "markdown", sql: "sql", sh: "bash", bash: "bash",
-    dockerfile: "dockerfile", makefile: "makefile",
-  }
-  if (filename.toUpperCase() === "DOCKERFILE") return "dockerfile"
-  if (filename.toUpperCase() === "MAKEFILE") return "makefile"
-  return langMap[ext] ?? "text"
-}
-
 function getKeywords(filename: string): string[] {
   const ext = filename.split(".").pop()?.toLowerCase() ?? ""
   return KEYWORDS[ext] ?? []
 }
 
 function highlightCode(code: string, filename: string): React.ReactNode[] {
-  const lang = getLanguage(filename)
   const keywords = getKeywords(filename)
   const lines = code.split("\n")
 
   return lines.map((line, lineIdx) => {
     const tokens: React.ReactNode[] = []
-    let remaining = line
 
     const patterns: { regex: RegExp; class: string; priority: number }[] = [
       { regex: /\/\/.*$/g, class: "comment", priority: 1 },
@@ -256,6 +237,7 @@ export function FileEditor({ open, onOpenChange, path, content: initialContent, 
               onChange={(e) => setContent(e.target.value)}
               onKeyDown={handleKeyDown}
               onScroll={handleScroll}
+              wrap="off"
               className="absolute inset-0 w-full h-full opacity-0 resize-none cursor-text font-mono text-sm leading-relaxed"
               spellCheck={false}
               autoComplete="off"

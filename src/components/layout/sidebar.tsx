@@ -132,9 +132,9 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
                   <TooltipProvider delay={0}>
                     <Tooltip>
                       <TooltipTrigger render={
-                        <button className="flex items-center justify-center w-full rounded-lg px-3 py-2 text-sidebar-foreground/70 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground transition-colors">
+                        <Link href="/administration" className="flex items-center justify-center w-full rounded-lg px-3 py-2 text-sidebar-foreground/70 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground transition-colors">
                           <item.icon className="h-4 w-4 shrink-0" />
-                        </button>
+                        </Link>
                       }>
                         <item.icon className="h-4 w-4 shrink-0" />
                       </TooltipTrigger>

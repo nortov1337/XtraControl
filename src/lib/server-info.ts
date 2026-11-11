@@ -5,10 +5,6 @@ function parseLine(value: string): string {
   return value.split(":").slice(1).join(":").trim()
 }
 
-function parseFirstLine(output: string): string {
-  return output.trim().split("\n")[0]?.trim() ?? ""
-}
-
 export async function collectSystemInfo(server: {
   ip: string
   port: number

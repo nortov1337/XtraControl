@@ -25,8 +25,8 @@ export function ThemeProvider({
   const [theme, setTheme] = useState<Theme>(defaultTheme)
 
   useEffect(() => {
-    const stored = localStorage.getItem(storageKey) as Theme | null
-    if (stored) {
+    const stored = localStorage.getItem(storageKey)
+    if (stored === "light" || stored === "dark") {
       setTheme(stored)
     }
   }, [storageKey])
